@@ -24,6 +24,12 @@ export const studyCabinets = [
     description:
       "Course-derived endpoint, response, and SIEM mechanism distinctions.",
   },
+  {
+    slug: "python",
+    title: "Python",
+    description:
+      "Everyday Python structure, syntax, pathlib, requests, and pytest patterns.",
+  },
 ] as const;
 
 export function studyConceptSlug(id: string): string {
