@@ -30,6 +30,12 @@ export const studyCabinets = [
     description:
       "Everyday Python structure, syntax, pathlib, requests, and pytest patterns.",
   },
+  {
+    slug: "git",
+    title: "Git",
+    description:
+      "Commits, rebasing diverged history, submodules, worktrees, and daily recovery commands.",
+  },
 ] as const;
 
 export function studyConceptSlug(id: string): string {
