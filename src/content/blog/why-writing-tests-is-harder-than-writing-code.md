@@ -6,23 +6,41 @@ slug: "why-writing-tests-is-harder-than-writing-code"
 heroImage: "/imagesforarticles/leak.jpg"
 ---
 
-When I build a prototype, my horizon is simple: *get this thing to work by hook or by crook.* The tunnel narrows accordingly. When things are going well, it gets flowy fast because the happy-path use case is working—a question goes in, embeddings get compared, a chunk comes back, and Ollama generates an answer.
+When I build a prototype, my horizon is simple: *get this thing to work by hook or by crook.* 
+
+The tunnel narrows accordingly. 
+
+When things are going well, it gets flowy fast because the happy-path use case is working—a question goes in, embeddings get compared, a chunk comes back, and Ollama generates an answer.
 
 What does *not* come naturally to me is branching out of that tunnel into all the ways the system might **not** work—the edge cases, silent failures, and abuse cases.
 
-I also want to be completely upfront: writing unit and integration tests is new to me, and I found it genuinely difficult. I leaned heavily on AI as a tutor to learn `pytest` mechanics, fixtures, and syntax rather than pretending I wrote every test line from scratch. Even as a learning exercise, though, forcing my local RAG lab (`FastAPI` + `Ollama` + `nomic-embed-text` + `qwen3:14b`) into a test harness immediately proved why testing is non-negotiable.
+I also want to be completely upfront: writing unit and integration tests is new to me, and I found it genuinely difficult. 
 
-My code worked when I ran the whole server, yet I couldn't test a single piece of retrieval or prompt assembly in isolation. Everything was glued together. To write tests that ran in milliseconds instead of waiting on live HTTP calls, I had to take the prototype apart—and once the seams were exposed, a 12-line integration test caught a real indirect prompt injection leak that XML delimiters and a strict system prompt couldn't stop.
+I leaned heavily on AI as a tutor to learn `pytest` mechanics, fixtures, and syntax rather than pretending I wrote every test line from scratch. 
+
+Even as a learning exercise, though, forcing my local RAG lab (`FastAPI` + `Ollama` + `nomic-embed-text` + `qwen3:14b`) into a test harness immediately proved why testing is non-negotiable.
+
+My code worked when I ran the whole server, yet I couldn't test a single piece of retrieval or prompt assembly in isolation. Everything was glued together. 
+
+To write tests that ran in milliseconds instead of waiting on live HTTP calls, I had to take the prototype apart.
+
+Once the seams were exposed, a 12-line integration test caught a real indirect prompt injection leak that XML delimiters and a strict system prompt couldn't stop.
 
 ## 1. The Friction: Untangling Glue Code Before a Single Test Could Run
 
-My core problem was architectural: `chat_with_ollama` had grown into a monolithic function doing way too much, violating the Unix tenet of *"do one job, very well."* When one function handles HTTP routing, file embedding, prompt formatting, and model inference all at once, you can't isolate a single variable to see what caused a change—just like trying to run a science experiment where five variables move at the same time.
+My core problem was architectural: `chat_with_ollama` had grown into a monolithic function doing way too much, violating the Unix tenet of *"do one job, very well."* 
+
+When one function handles HTTP routing, file embedding, prompt formatting, and model inference all at once, you can't isolate a single variable to see what caused a change — just like trying to run a science experiment where five variables move at the same time.
 
 Before I could write fast unit tests, I had to break three tight couplings:
 
 ### Decoupling Hardcoded Ollama Calls (`embed_fn` Injection)
 
-Originally, `retrieve_semantic()` called `generate_embedding(query)` directly inside its body. Not only did that waste network and compute resources by firing an HTTP call and re-embedding markdown files on every query, it meant I couldn't test whether my cosine similarity math picked the right chunk unless Ollama was running.
+Originally, `retrieve_semantic()` called `generate_embedding(query)` directly inside its body. 
+
+Not only did that waste network and compute resources by firing an HTTP call and re-embedding markdown files on every query, it meant I couldn't test whether my cosine similarity math picked the right chunk unless Ollama was running.
+
+That cosine similarity math is how we're choosing the right (i.e. most relevant) chunks of information to retreive and generate a response via the LLM with (the basis of RAG systems).
 
 The fix was dependency injection—passing `embed_fn=generate_embedding` as an optional parameter to `search_index()`:
 
@@ -40,7 +58,9 @@ def search_index(
     ...
 ```
 
-In production, `search_index()` still calls `generate_embedding` against Ollama. In `tests/test_semantic_retrieval.py`, I can pass in a tiny `fake_embed` function (without parentheses, passing the function itself) and verify chunk selection in **0.05 seconds** with zero network traffic:
+In production, `search_index()` still calls `generate_embedding` against Ollama. 
+
+In `tests/test_semantic_retrieval.py`, I can pass in a tiny `fake_embed` function (without parentheses, passing the function itself) and verify chunk selection in **0.05 seconds** with zero network traffic:
 
 ```python
 def fake_embed(text):
@@ -65,7 +85,7 @@ def test_search_index_picks_best_chunk():
     assert result.chunk == chunk_a
 ```
 
-*(Side note: I initially tried writing that fake embedder as a one-line `lambda`, and it threw me for a loop—I just could not compute how it got from A to B, so I switched to a plain `def fake_embed(text):`. Building the fake `IndexedChunk` objects, on the other hand, made immediate sense: fake policies need fake chunks.)*
+*(Side note: I initially tried writing that fake embedder as a one-line `lambda`, and it threw me for a loop— I just could NOT compute how it got from A to B. So, I switched to a plain `def fake_embed(text):`. Building the fake `IndexedChunk` objects, on the other hand, made immediate sense: fake policies need fake chunks.)*
 
 ### Replacing `"No document found."` Magic Strings with `RetrievalResult`
 
@@ -77,7 +97,11 @@ if document == "No document found.":
     return {"response": "No matching company policy was found."}
 ```
 
-As AI Engineer Sachin Shah pointed out in the comments on my last post, returning a `200 OK` with no retrieval metadata hides empty retrievals in plain sight. You couldn't tell whether you were dealing with a near miss (`0.59` cosine score) or a completely irrelevant query (`0.12`), because `main.py` returned `200 OK` regardless. When the warning light blinks no matter what happens, it isn't a signal anymore.
+As Sachin Shah pointed out in the comments on my last post, returning a `200 OK` with no retrieval metadata hides empty retrievals in plain sight. 
+
+You couldn't tell whether you were dealing with a near miss (`0.59` cosine score) or a completely irrelevant query (`0.12`), because `main.py` returned `200 OK` regardless. 
+
+When the warning light blinks no matter what happens, it isn't a signal anymore.
 
 Replacing that magic string with a `RetrievalResult` dataclass gave me those signals back:
 
@@ -99,6 +123,7 @@ Finally, prompt assembly used to live directly inside `chat_with_ollama()` in `a
 
 Extracting `sanitize_untrusted_text()` and `build_grounded_messages()` into `app/prompt_guard.py` turned prompt defense into pure functions I could test directly.
 
+
 ## 2. The Unsexy Mechanics That Trip You Up
 
 When you're learning to write tests for the first time, it isn't the high-level architecture that slows you down—it's the unsexy plumbing details that fail silently or throw cryptic errors.
@@ -113,7 +138,9 @@ Three small mechanics tripped me up before the suite even got to the security lo
 
 ### Learning Regex From Scratch—and Missing the Tag-Breakout Attack
 
-The hardest syntax wall for me was regular expressions. I had zero prior bridge to regex—it genuinely felt like learning an alien language from scratch. It still doesn't feel natural, though now I recognize what the pieces are doing: it's a lot like watching someone steer `awk`, `grep`, or `sed` in Unix to filter and reshape text between pipes.
+The hardest syntax wall for me was regular expressions. I had zero prior bridge to regex—it genuinely felt like learning an alien language from scratch. 
+
+It still doesn't feel natural, though now I recognize what the pieces are doing: it's a lot like watching someone steer `awk`, `grep`, or `sed` in Unix to filter and reshape text between pipes.
 
 My first attempt at sanitizing retrieved documents before wrapping them in XML delimiters looked like this:
 
@@ -121,9 +148,14 @@ My first attempt at sanitizing retrieved documents before wrapping them in XML d
 re.sub(r"<retrieved_context>(.*?)</retrieved_context>", r"\1", text)
 ```
 
-On paper, that looked reasonable—strip out `<retrieved_context>...</retrieved_context>` pairs. The flaw? It only matched *complete* pairs. An attacker injecting poisoned text into a policy document doesn't need to write an opening tag; they just inject a **lone closing tag** (`</retrieved_context>`) mid-document to break out of your data fence early so everything after it reads like trusted instructions.
+On paper, that looked reasonable—strip out `<retrieved_context>...</retrieved_context>` pairs. 
+
+The flaw?  It ONLY matched *complete* pairs. 
+
+An attacker injecting poisoned text into a policy document doesn't need to write an opening tag; they just inject a **lone closing tag** (`</retrieved_context>`) mid-document to break out of your data fence early so everything after it reads like trusted instructions.
 
 Switching to `r"</?retrieved_context[^>]*>"` (with `re.IGNORECASE`) catches standalone opening *or* closing tags—even if someone sneaks in uppercase letters or extra attributes—and replaces them with `[REDACTED_TAG]`.
+
 
 ## 3. The Payoff: The `"Yes, Northstar... PWNED."` Receipt
 
@@ -206,10 +238,16 @@ Seeing that failure was equal parts humbling and genuinely cool. The guardrails 
 
 It was categorical proof that there is still messy art inside the science of securing LLMs. You cannot blindly trust prompt guardrails—and you cannot blindly trust *any* single protection on its own.
 
+
+
 ## 4. The Takeaway: Tests Find Where Prompt Engineering Ends
 
 Without that 12-line integration test, I would have looked at `sanitize_untrusted_text()`, admired my `<retrieved_context>` tags, and walked away believing I had "solved" indirect prompt injection.
 
-Real security never works that way. Attackers have far more time and energy to dedicate solely to dreaming up abuse cases you never considered. In traditional infrastructure, you don't stop privilege escalation with one magic control—you stack rotating cryptographic keys *on top of* enforced password quality *on top of* hardware-based MFA *on top of* least privilege until gaining an initial foothold becomes a nightmare.
+Real security never works that way. Attackers have far more time and energy to dedicate solely to dreaming up abuse cases you never considered. 
 
-AI pipelines need the exact same defense-in-depth mindset. XML delimiters and system prompts are helpful friction, not a security boundary. Writing tests—even as someone still learning `pytest` mechanics from scratch—forced me to untangle monolithic glue code, surface silent retrieval telemetry, and discover the exact boundary where prompt engineering stops working and real security architecture has to take over.
+In traditional infrastructure, you don't stop privilege escalation with one magic control — you stack rotating cryptographic keys *on top of* enforced password quality *on top of* hardware-based MFA *on top of* least privilege until gaining an initial foothold becomes a nightmare.
+
+AI pipelines need the exact same defense-in-depth mindset. 
+
+XML delimiters and system prompts are helpful friction, not a security boundary. Writing tests — even as someone still learning `pytest` mechanics from scratch — forced me to untangle monolithic glue code, surface silent retrieval telemetry, and discover the exact boundary where prompt engineering stops working and real security architecture has to take over.
