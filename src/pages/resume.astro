@@ -11,7 +11,7 @@ import BaseLayout from "../layouts/Layout.astro";
   <h1 class="text-3xl font-bold">&lt;Résumé /&gt;</h1>
   <p class="mt-2 text-gray-400">
     You can view the résumé below or
-    <a href="/Matt-Twells-Resume-v4.6-3.pdf" download="Matt-Twells-Resume-v4.6-3.pdf" class="underline">
+    <a href="/Matt-Twells-Resume-v4.7.pdf" download="Matt-Twells-Resume-v4.7.pdf" class="underline">
   download the PDF version
   </a>
   </p>
@@ -57,8 +57,8 @@ import BaseLayout from "../layouts/Layout.astro";
     </p>
     <p class="dates">Apr 2026 – Present</p>
     <p>
-      Primary SE for 36 closed-won deals in my first seven months, exceeding
-      $1M in attributable ACV; Q3 closed-won ACV was approximately 2.6x Q2.
+      $1.6M closed-won annual contract value across 47 revenue-bearing deals
+      since April 2026, as solutions engineer of record.
     </p>
     <p class="mt-4">
       I lead technical discovery, architecture discussions, and presentations
@@ -66,6 +66,13 @@ import BaseLayout from "../layouts/Layout.astro";
       customer-facing engagements.
     </p>
     <ul>
+      <li class="bullet">
+        Designed a modular offensive security program for a financial-services
+        firm whose testing vendor had run out of new findings, replacing the
+        one-test-a-year model with a menu of pre-scoped modules run like a
+        threat-actor campaign. Closed a $101K ACV annual engagement,
+        partner-sourced, in about five months.
+      </li>
       <li class="bullet">
         Own nationwide enterprise solutioning from discovery through close;
         led a complex semiconductor-sector RFP win and scoped a multi-tenant
@@ -418,6 +425,15 @@ import BaseLayout from "../layouts/Layout.astro";
         business context, triages approximately two dozen meetings and requests
         weekly, and prepares recommendations and replies; consequential actions
         require explicit human approval
+      </li>
+      <li class="bullet">
+        <strong>Portcullis</strong> — Built a local RAG &amp; AI security lab
+        (Python, FastAPI, Ollama <code>qwen3:14b</code> /
+        <code>nomic-embed-text</code>) with heading-based chunking,
+        <code>cosine_similarity</code> scoring, and separated unit vs.
+        live-model <code>pytest</code> suites; documented and tested retrieval
+        failure modes and prompt-injection trust boundaries (see
+        www.matttwells.com for all writeups)
       </li>
       <li class="bullet">
         <strong>Dashi</strong> — Local AI chess tutor combining React, FastAPI,
