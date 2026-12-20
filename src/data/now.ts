@@ -9,45 +9,54 @@ export type NowCard = {
 export const NOW_CARDS: NowCard[] = [
   {
     label: "Current project",
-    title: "Learning Linux from the syscall boundary upward.",
+    title: "Portcullis: breaking and instrumenting a local RAG pipeline.",
     summary:
-      "I've been having a blast building tiny C++ programs and then using strace and bpftrace to uncover what Linux is actually doing underneath them. It scratches the systems-curiosity itch while giving me a much sharper understanding of where EDR and SIEM telemetry comes from—and what that evidence can really prove.",
+      "I'm building a local AI security lab (FastAPI + Ollama with qwen3:14b and nomic-embed-text) to understand how real RAG systems behave—and fail—under the hood. Right now that means moving past print() statements into real observability, trust-boundary testing, and honest evidence boundaries.",
     bullets: [
-      "Built a stateful four-tracepoint probe that follows openat requests through successful file-descriptor closure.",
-      "Turned the FD 3 mystery into a practical lesson about state, correlation and bounded security claims.",
-      "Next up: following process lifecycles through fork, exec and wait.",
+      "Wired up a full local OpenTelemetry stack (Collector, Tempo, Prometheus, Loki, and Grafana) so I can trace requests, track miss ratios, and correlate logs with trace_id/span_id.",
+      "Built metadata filtering to stop deprecated 2024 policy docs from leaking into answers, plus a baseline indirect prompt-injection test proving XML delimiters alone still let qwen3:14b leak.",
+      "Next up: hybrid lexical + semantic search with Top-K re-ranking, and MCP tool-call gating.",
     ],
   },
   {
     label: "Current books",
-    title: "“Sapphic Moby Dick in Space!” and Charlie Munger",
+    title: "Finally catching up on the sci-fi & cyberpunk classics",
     summary:
-      "My current reading rotation is either acerbic space-whaling fiction or a billionaire investor explaining how not to make stupid decisions. Apparently this is what balance looks like.",
+      "After finally getting around to watching the original Blade Runner, I've been on a mission to actually read the foundational sci-fi and cyberpunk books I somehow skipped for years.",
     bullets: [
-      "Hell's Heart by Alexis Hall gave itself an absurdly strong elevator pitch and has delivered on it perfectly so far. The acerbic humor has landed extremely well with me.",
-      "I finally found Poor Charlie's Almanack in print after years of hearing it recommended for building efficient, reliable decision-making frameworks. Time to find out whether any of them can save me from myself.",
+      "A little ways into Neuromancer by William Gibson right now.",
+      "Next up on the list: Dune and Dune Messiah.",
     ],
   },
   {
     label: "Current rotation",
-    title: "Spiritbox, Mastodon and an increasingly serious country detour",
+    title: "The Sword, Warp Riders, and Bilmuri (always)",
     summary:
-      "Spiritbox's Tsunami Sea is easily at the top of my rotation and is already on track to be my album of the year. Mastodon's Marrow Deep has been getting plenty of time too; I've been a huge fan of both bands for years.",
+      "Big riffs and weird energy are running the headphones right now. It's been a lot of The Sword—especially Warp Riders—with Bilmuri firmly parked on rotation as always.",
     bullets: [
-      "Tsunami Sea is another reminder that Spiritbox seem almost purpose-built for my exact musical tastes.",
-      "Marrow Deep has me happily back in Mastodon's particular corner of heavy music.",
-      "I've also been on a real country kick: Chris Stapleton, Sturgill Simpson and Ella Langley, with “Chattahoochee” by Alan Jackson apparently serving as the road between metal and everything else.",
+      "Warp Riders by The Sword has been getting a heavy amount of playtime.",
+      "Bilmuri remains a permanent fixture on the queue.",
     ],
   },
   {
     label: "Learning thread",
-    title: "Systems fluency, anchored in C++",
+    title: "AI/ML systems from the inside out (with math as I hit it)",
     summary:
-      "C++ is still my language-mastery track, but the broader goal is systems fluency: understanding Linux, memory, processes, syscalls and kernel telemetry from first principles. That depth isn't preparation for some hypothetical future career—it is already helping me become uncommonly good at the job I love doing now.",
+      "I flipped my study order to learn how modern LLMs actually work end to end first—using a pen-and-paper notebook and closed-book teach-it-back checks—and pulling in the underlying math right when a real mechanism needs it. It pairs directly with the applied security work inside Portcullis and my Technical Cabinet notes.",
     bullets: [
-      "Use C++ to build small artifacts that make low-level mechanisms visible instead of learning syntax in isolation.",
-      "Keep connecting systems behavior back to EDR, detection engineering and offensive security.",
-      "Stay slow and manual where understanding matters, while using automation where it genuinely removes friction.",
+      "Worked through tokenization, embeddings, residual streams, attention vs. MLP/SwiGLU, and KV caches using plain numbers before formal notation.",
+      "Currently digging into prediction and decoding: unembedding matrices, logits, temperature scaling, Softmax, and Top-K/Top-P/Min-P sampling.",
+      "Keeping collision-driven development front and center—build it, watch it break, document the boundary, and stay slow where real understanding matters.",
+    ],
+  },
+  {
+    label: "Non-techie stuff",
+    title: "Guitar, Yousician, and falling victim to Path of Exile II",
+    summary:
+      "When I step away from terminals and notebooks, it's mostly trying to get cleaner on guitar—and losing hours to Path of Exile II.",
+    bullets: [
+      "Putting regular reps into guitar practice alongside Yousician.",
+      "Officially fell victim to Path of Exile II and have zero regrets about it.",
     ],
   },
 ];
